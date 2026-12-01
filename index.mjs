@@ -1,4 +1,3 @@
-//need to replace 'your_hostname' 'your_username' 'your_password' and 'your_database' with info from jawsDB
 
 import express from 'express';
 import mysql from 'mysql2/promise';
