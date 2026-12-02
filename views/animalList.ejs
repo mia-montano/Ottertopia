@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,15 +8,44 @@
 
     <%- include('partials/includes.ejs') %>
 </head>
+
 <body>
     <%- include('partials/navbar.ejs') %>
 
-    <!-- loop through the animals and print them out -->
-    <h1>Animal List</h1>
-    <% for (let animal of animals) { %>
-        <p><%= animal.name %></p>
-    <% } %>
+        <!-- loop through the animals and print them out(current prints every animal in the database, not by any region) -->
+        <h1>Animal List</h1>
 
-    <%- include('partials/footer.ejs') %>
+        <% for (let animal of animals) { %>
+            <p>
+                <%= animal.name %>
+            </p>
+
+            <% if (animal.facts && animal.facts.length> 0 && animal.facts[0].characteristics) { %>
+                <% const c=animal.facts[0].characteristics; %>
+                    <ul>
+                        <li>Population: <%= c.estimated_population_size || 'N/A' %>
+                        </li>
+                        <li>Lifespan: <%= c.lifespan || 'N/A' %>
+                        </li>
+                        <li>Habitat: <%= c.habitat || 'N/A' %>
+                        </li>
+                        <li>Diet: <%= c.diet || 'N/A' %>
+                        </li>
+                        <li>Highest Speed: <%= c.top_speed || 'N/A' %>
+                        </li>
+                        <li>Name of offspring: <%= c.name_of_young || 'N/A' %>
+                        </li>
+                        <li>Average Size of Litter: <%= c.average_litter_size || 'N/A' %>
+                        </li>
+                        <li>Group Behavior: <%= c.group_behavior || 'N/A' %>
+                        </li>
+                        <li>Biggest Threat: <%= c.biggest_threat || 'N/A' %>
+                        </li>
+                    </ul>
+                    <% } %>
+                        <% } %>
+
+                            <%- include('partials/footer.ejs') %>
 </body>
+
 </html>
