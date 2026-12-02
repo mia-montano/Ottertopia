@@ -12,34 +12,45 @@
 <body>
     <%- include('partials/navbar.ejs') %>
 
-        <!-- loop through the animals and print them out(current prints every animal in the database, not by any region) -->
+
         <h1>Animal List</h1>
 
+        <!-- loop through the animals and print them out(current prints every animal in the database, not by any region) -->
         <% for (let animal of animals) { %>
+
+
+            <!--displays the current animals photo from DB -->
+            <img src="<%= animal.img %>" alt="image of a <%= animal.name%>" style="max-width: 250px;">
+
+            <!-- displays the current animals name from DB -->
             <p>
                 <%= animal.name %>
             </p>
 
+
+            <!-- displays animal facts from the API, shows 'unknown' if doesn't have information
+            want to change in the future so that if it doesn't have the information then it doesn't try to display
+            the fact at all -->
             <% if (animal.facts && animal.facts.length> 0 && animal.facts[0].characteristics) { %>
                 <% const c=animal.facts[0].characteristics; %>
                     <ul>
-                        <li>Population: <%= c.estimated_population_size || 'N/A' %>
+                        <li>Population: <%= c.estimated_population_size || 'unknown' %>
                         </li>
-                        <li>Lifespan: <%= c.lifespan || 'N/A' %>
+                        <li>Lifespan: <%= c.lifespan || 'unknown' %>
                         </li>
-                        <li>Habitat: <%= c.habitat || 'N/A' %>
+                        <li>Habitat: <%= c.habitat || 'unknown' %>
                         </li>
-                        <li>Diet: <%= c.diet || 'N/A' %>
+                        <li>Diet: <%= c.diet || 'unknown' %>
                         </li>
-                        <li>Highest Speed: <%= c.top_speed || 'N/A' %>
+                        <li>Highest Speed: <%= c.top_speed || 'unknown' %>
                         </li>
-                        <li>Name of offspring: <%= c.name_of_young || 'N/A' %>
+                        <li>Name of offspring: <%= c.name_of_young || 'unknown' %>
                         </li>
-                        <li>Average Size of Litter: <%= c.average_litter_size || 'N/A' %>
+                        <li>Average Size of Litter: <%= c.average_litter_size || 'unknown' %>
                         </li>
-                        <li>Group Behavior: <%= c.group_behavior || 'N/A' %>
+                        <li>Group Behavior: <%= c.group_behavior || 'unknown' %>
                         </li>
-                        <li>Biggest Threat: <%= c.biggest_threat || 'N/A' %>
+                        <li>Biggest Threat: <%= c.biggest_threat || 'unknown' %>
                         </li>
                     </ul>
                     <% } %>
