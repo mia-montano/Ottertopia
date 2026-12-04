@@ -59,7 +59,18 @@ async function animalsAndFacts() {
   return rows;
 }
 
+async function getAnimalById(animalKey) {
+    let likesQuery = `SELECT * FROM Animals WHERE animalKey = ?`;
+    let params = [animalKey];
+    const [rows] = await pool.query(likesQuery, params);
+    console.log(rows);
 
+    if (rows.length < 1) {
+        return null;
+    } else {
+        return rows[0];
+    }
+}
 
 //routes
 app.get('/', (req, res) => {
@@ -122,6 +133,50 @@ app.post('/createUser', async (req, res) => {
     const [rows] = await pool.query(createUserSql, params);
 
     res.redirect('/login');
+});
+
+//this endpoint should contact the database
+//and update a quote so it's liked
+app.get('/likeAnimal', async (req, res) => {
+    //retrieve which quote we're liking
+    let animalKey = req.query.animalKey;
+
+    try {
+        //needs to be a sql query that actually
+        //updates whether the record is liked or not
+        /* TODO: write the sql to like the quote */
+        let likeSql = "UPDATE Animals SET likes = likes + 1 WHERE animalKey = ?";
+        let params = [animalKey];
+        const [rows] = await pool.query(likeSql, params);
+
+        //the save worked
+        //send a message to the user that save was successful
+        res.json({successful: true});
+    } catch (err) {
+        //the quote like failed to save
+        res.json({ successful: false});
+    }
+});
+
+app.get('/unlikeAnimal', async (req, res) => {
+    //retrieve which quote we're liking
+    let animalKey = req.query.animalKey;
+
+    try {
+        //needs to be a sql query that actually
+        //updates whether the record is liked or not
+        /* TODO: write the sql to like the quote */
+        let unlikeSql = "UPDATE Animals SET likes = likes - 1 WHERE animalKey = ?";
+        let params = [animalKey];
+        const [rows] = await pool.query(unlikeSql, params);
+
+        //the save worked
+        //send a message to the user that save was successful
+        res.json({successful: true});
+    } catch (err) {
+        //the quote like failed to save
+        res.json({ successful: false});
+    }
 });
 
 app.get('/animalList', isUserAuthenticated, async (req, res) => {
