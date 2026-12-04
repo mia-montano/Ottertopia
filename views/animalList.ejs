@@ -11,52 +11,75 @@
 
 <body>
     <%- include('partials/navbar.ejs') %>
+    
+    <h1>Animal List</h1>
 
+    <!-- loop through the animals and print them out(current prints every animal in the database, not by any region) -->
+    <% for (let animal of animals) { %>
 
-        <h1>Animal List</h1>
+        <!--displays the current animals photo from DB -->
+        <img src="<%= animal.img %>" alt="image of a <%= animal.name%>" style="max-width: 250px;" />
+        <i onclick="likeAnimal(<%= animal.animalKey %>, event);" class="bi bi-heart"></i>
 
-        <!-- loop through the animals and print them out(current prints every animal in the database, not by any region) -->
-        <% for (let animal of animals) { %>
+        <!-- TODO: If the heart is filled in, clicking on it should unlike the quote  -->
 
+        <!-- displays the current animals name from DB -->
+        <p> <%= animal.name %> </p>
 
-            <!--displays the current animals photo from DB -->
-            <img src="<%= animal.img %>" alt="image of a <%= animal.name%>" style="max-width: 250px;">
+        <!-- displays animal facts from the API, shows 'unknown' if doesn't have information
+        want to change in the future so that if it doesn't have the information then it doesn't try to display
+        the fact at all -->
+        <% if (animal.facts && animal.facts.length> 0 && animal.facts[0].characteristics) { %>
+            <% const c=animal.facts[0].characteristics; %>
+            <ul>
+                <li> Population: <%= c.estimated_population_size || 'unknown' %> </li>
+                <li> Lifespan: <%= c.lifespan || 'unknown' %> </li>
+                <li> Habitat: <%= c.habitat || 'unknown' %> </li>
+                <li> Diet: <%= c.diet || 'unknown' %> </li>
+                <li> Highest Speed: <%= c.top_speed || 'unknown' %> </li>
+                <li> Name of offspring: <%= c.name_of_young || 'unknown' %> </li>
+                <li> Average Size of Litter: <%= c.average_litter_size || 'unknown' %> </li>
+                <li> Group Behavior: <%= c.group_behavior || 'unknown' %> </li>
+                <li> Biggest Threat: <%= c.biggest_threat || 'unknown' %> </li>
+            </ul>
+        <% } %>
+    <% } %>
 
-            <!-- displays the current animals name from DB -->
-            <p>
-                <%= animal.name %>
-            </p>
+    <%- include('partials/footer.ejs') %>
 
+    <script>
+        //this is client-side javascript
+        //for the user this will happen much more quickly/responsivley
+        async function likeAnimal(animalKey, event) {
+        
+            //from the client computer, fetch an endpoint
+            //that updates the database
+            //to show that the quote is liked
+            let likeResult = await fetch('/likeAnimal?animalKey=' + animalKey);
+            let likeData = await likeResult.json();
 
-            <!-- displays animal facts from the API, shows 'unknown' if doesn't have information
-            want to change in the future so that if it doesn't have the information then it doesn't try to display
-            the fact at all -->
-            <% if (animal.facts && animal.facts.length> 0 && animal.facts[0].characteristics) { %>
-                <% const c=animal.facts[0].characteristics; %>
-                    <ul>
-                        <li>Population: <%= c.estimated_population_size || 'unknown' %>
-                        </li>
-                        <li>Lifespan: <%= c.lifespan || 'unknown' %>
-                        </li>
-                        <li>Habitat: <%= c.habitat || 'unknown' %>
-                        </li>
-                        <li>Diet: <%= c.diet || 'unknown' %>
-                        </li>
-                        <li>Highest Speed: <%= c.top_speed || 'unknown' %>
-                        </li>
-                        <li>Name of offspring: <%= c.name_of_young || 'unknown' %>
-                        </li>
-                        <li>Average Size of Litter: <%= c.average_litter_size || 'unknown' %>
-                        </li>
-                        <li>Group Behavior: <%= c.group_behavior || 'unknown' %>
-                        </li>
-                        <li>Biggest Threat: <%= c.biggest_threat || 'unknown' %>
-                        </li>
-                    </ul>
-                    <% } %>
-                        <% } %>
+            //this way, the heart only fills in if the database
+            //request was successful
+            if (likeData.successful) {
+                //swap the class of the icon so it's filled in
+                event.target.classList.remove('bi-heart');
+                event.target.classList.add('bi-heart-fill');
+            }
+        }
 
-                            <%- include('partials/footer.ejs') %>
+        async function unlikeAnimal() {
+            let unlikeResult = await fetch('/unlikeAnimal?animalKey=' + animalKey);
+            let unlikeData = await unlikeResult.json();
+
+            //this way, the heart only fills in if the database
+            //request was successful
+            if (unlikeData.successful) {
+                //swap the class of the icon so it's filled in
+                event.target.classList.remove('bi-heart-fill');
+                event.target.classList.add('bi-heart');
+            }
+        }
+    </script>
 </body>
 
 </html>
