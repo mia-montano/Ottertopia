@@ -51,34 +51,43 @@
         //this is client-side javascript
         //for the user this will happen much more quickly/responsivley
         async function likeAnimal(animalKey, event) {
-        
-            //from the client computer, fetch an endpoint
-            //that updates the database
-            //to show that the quote is liked
-            let likeResult = await fetch('/likeAnimal?animalKey=' + animalKey);
-            let likeData = await likeResult.json();
+            if(event.target.classList.contains('bi-heart-fill')){
+                let unlikeResult = await fetch('/unlikeAnimal?animalKey=' + animalKey);
+                let unlikeData = await unlikeResult.json();
 
-            //this way, the heart only fills in if the database
-            //request was successful
-            if (likeData.successful) {
-                //swap the class of the icon so it's filled in
-                event.target.classList.remove('bi-heart');
-                event.target.classList.add('bi-heart-fill');
+                if(unlikeData.successful){
+                    event.target.classList.remove('bi-heart-fill');
+                    event.target.classList.add('bi-heart');
+                }
+            } else {
+                //from the client computer, fetch an endpoint
+                //that updates the database
+                //to show that the quote is liked
+                let likeResult = await fetch('/likeAnimal?animalKey=' + animalKey);
+                let likeData = await likeResult.json();
+
+                //this way, the heart only fills in if the database
+                //request was successful
+                if (likeData.successful) {
+                    //swap the class of the icon so it's filled in
+                    event.target.classList.remove('bi-heart');
+                    event.target.classList.add('bi-heart-fill');
+                }
             }
         }
 
-        async function unlikeAnimal() {
-            let unlikeResult = await fetch('/unlikeAnimal?animalKey=' + animalKey);
-            let unlikeData = await unlikeResult.json();
+        // async function unlikeAnimal(animalKey, event) {
+        //     let unlikeResult = await fetch('/unlikeAnimal?animalKey=' + animalKey);
+        //     let unlikeData = await unlikeResult.json();
 
-            //this way, the heart only fills in if the database
-            //request was successful
-            if (unlikeData.successful) {
-                //swap the class of the icon so it's filled in
-                event.target.classList.remove('bi-heart-fill');
-                event.target.classList.add('bi-heart');
-            }
-        }
+        //     //this way, the heart only fills in if the database
+        //     //request was successful
+        //     if (unlikeData.successful) {
+        //         //swap the class of the icon so it's filled in
+        //         event.target.classList.remove('bi-heart-fill');
+        //         event.target.classList.add('bi-heart');
+        //     }
+        // }
     </script>
 </body>
 

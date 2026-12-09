@@ -136,9 +136,9 @@ app.post('/createUser', async (req, res) => {
 });
 
 //this endpoint should contact the database
-//and update a quote so it's liked
+//and update a animal so it's liked
 app.get('/likeAnimal', async (req, res) => {
-    //retrieve which quote we're liking
+    //retrieve which animal we're liking
     let animalKey = req.query.animalKey;
 
     try {
@@ -159,7 +159,7 @@ app.get('/likeAnimal', async (req, res) => {
 });
 
 app.get('/unlikeAnimal', async (req, res) => {
-    //retrieve which quote we're liking
+    //retrieve which animal we're liking
     let animalKey = req.query.animalKey;
 
     try {
