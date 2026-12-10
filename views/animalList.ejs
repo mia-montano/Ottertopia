@@ -9,13 +9,12 @@
     <%- include('partials/includes.ejs') %>
 </head>
 
-<!-- leaving this as an outline for the different regions -->
 <body>
     <%- include('partials/navbar.ejs') %>
     
-    <h1>Animal List</h1>
+    <h1><%= region%></h1>
 
-    <!-- loop through the animals and print them out(current prints every animal in the database, not by any region) -->
+    <!-- loop through the animals and print them out -->
     <% for (let animal of animals) { %>
 
         <!--displays the current animals photo from DB -->

@@ -17,6 +17,10 @@
         <p>Were you redirected here?</p>
     <% } %>
 
+    <% if (logout) { %>
+        <p>Logged out successfully!</p>
+    <% } %>
+
     <p><a href="/login">Login</a> or <a href="/newUser">Create an Account</a> to start viewing animals!</p>
 
     <%- include('partials/footer.ejs') %>
