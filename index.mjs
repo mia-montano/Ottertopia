@@ -74,7 +74,7 @@ async function getAnimalById(animalKey) {
 
 //routes
 app.get('/', (req, res) => {
-    res.render('home.ejs');
+    res.render('home.ejs', {redirect: false});
 });
 
 app.get('/login', (req, res) => {
@@ -179,6 +179,12 @@ app.get('/unlikeAnimal', async (req, res) => {
     }
 });
 
+app.get('/regionMap', isUserAuthenticated, async (req, res) => {
+
+    res.render('regionMap.ejs');
+})
+
+// old?
 app.get('/animalList', isUserAuthenticated, async (req, res) => {
     let query = 'SELECT * FROM Animals';
     const [rows] = await pool.query(query);
@@ -215,12 +221,11 @@ app.listen(3000, () => {
     console.log("Express server running")
 });
 
-
 //function to check that the user is authenticated
 function isUserAuthenticated(req, res, next) {
     if (req.session.authenticated) {
         next();
     } else {
-        res.redirect('/');
+        res.render('home.ejs', {redirect: true});
     }
 }

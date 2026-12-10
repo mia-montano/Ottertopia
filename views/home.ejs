@@ -8,6 +8,17 @@
     <%- include('partials/includes.ejs') %>
 </head>
 <body>
-    <a href="/login">Login</a>
+    <%- include('partials/navbar.ejs') %>
+
+    <!-- placeholder for home page of website -->
+    <p>Ottertopia</p>
+    
+    <% if (redirect) { %>
+        <p>Were you redirected here?</p>
+    <% } %>
+
+    <p><a href="/login">Login</a> or <a href="/newUser">Create an Account</a> to start viewing animals!</p>
+
+    <%- include('partials/footer.ejs') %>
 </body>
 </html>
