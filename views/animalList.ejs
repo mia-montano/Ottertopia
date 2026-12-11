@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>animal list</title>
 
     <%- include('partials/includes.ejs') %>
 </head>
@@ -12,16 +12,14 @@
 <body>
     <%- include('partials/navbar.ejs') %>
     
-    <h1>Animal List</h1>
+    <h1><%= region%></h1>
 
-    <!-- loop through the animals and print them out(current prints every animal in the database, not by any region) -->
+    <!-- loop through the animals and print them out -->
     <% for (let animal of animals) { %>
 
         <!--displays the current animals photo from DB -->
         <img src="<%= animal.img %>" alt="image of a <%= animal.name%>" style="max-width: 250px;" />
         <i onclick="likeAnimal(<%= animal.animalKey %>, event);" class="bi bi-heart"></i>
-
-        <!-- TODO: If the heart is filled in, clicking on it should unlike the quote  -->
 
         <!-- displays the current animals name from DB -->
         <p> <%= animal.name %> </p>

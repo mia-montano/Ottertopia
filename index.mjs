@@ -51,12 +51,15 @@ async function apiCall(animalName) {
     }
 }
 
-async function animalsAndFacts() {
-  const [rows] = await pool.query('SELECT * FROM Animals');
-  for (let i = 0; i < rows.length; i++) {
-    rows[i].facts = await apiCall(rows[i].name);
-  }
-  return rows;
+async function animalsAndFacts(regionKey) {
+    let query = 'SELECT * FROM Animals WHERE regionID = ?';
+    let params = [regionKey];
+
+    const [rows] = await pool.query(query, params);
+    for (let i = 0; i < rows.length; i++) {
+        rows[i].facts = await apiCall(rows[i].name);
+    }
+    return rows;
 }
 
 async function getAnimalById(animalKey) {
@@ -74,7 +77,7 @@ async function getAnimalById(animalKey) {
 
 //routes
 app.get('/', (req, res) => {
-    res.render('home.ejs');
+    res.render('home.ejs', { redirect: false, logout: false });
 });
 
 app.get('/login', (req, res) => {
@@ -86,7 +89,7 @@ app.post('/login', async (req, res) => {
     let username = req.body.username;
     let password = req.body.password;
 
-    const animals = await animalsAndFacts();
+    // const animals = await animalsAndFacts();
 
     //select user that matches entered username
     let checkUserQuery =
@@ -103,17 +106,16 @@ app.post('/login', async (req, res) => {
         req.session.role = 'admin';
         req.session.username = username; //can add more of these
 
-        let query = 'SELECT * FROM Animals';
-        const [rows] = await pool.query(query);
-        console.log(rows);
-        res.render('animalList.ejs', { animals });
+        // let query = 'SELECT * FROM Animals';
+        // const [rows] = await pool.query(query);
+        // console.log(rows);
+        res.redirect('/regionMap');
     } else {
         let error = "Username or password is incorrect";
-        res.render('login.ejs', { error: error }); //need to add part in login.ejs that renders error message
+        res.render('login.ejs', { error: error });
     }
 
     //only if they have the correct username and password will it let them see the homepage
-
 })
 
 app.get('/newUser', (req, res) => {
@@ -151,10 +153,10 @@ app.get('/likeAnimal', async (req, res) => {
 
         //the save worked
         //send a message to the user that save was successful
-        res.json({successful: true});
+        res.json({ successful: true });
     } catch (err) {
         //the quote like failed to save
-        res.json({ successful: false});
+        res.json({ successful: false });
     }
 });
 
@@ -172,32 +174,54 @@ app.get('/unlikeAnimal', async (req, res) => {
 
         //the save worked
         //send a message to the user that save was successful
-        res.json({successful: true});
+        res.json({ successful: true });
     } catch (err) {
         //the quote like failed to save
-        res.json({ successful: false});
+        res.json({ successful: false });
     }
 });
 
+app.get('/regionMap', isUserAuthenticated, async (req, res) => {
+
+    res.render('regionMap.ejs');
+})
+
+
 app.get('/animalList', isUserAuthenticated, async (req, res) => {
-    let query = 'SELECT * FROM Animals';
-    const [rows] = await pool.query(query);
+    let regionKey = req.query.regionKey;
+    let region;
+
+    if (regionKey == 1){
+        region = "North America";
+    } else if (regionKey == 2) {
+        region = "South America";
+    } else if (regionKey == 3) {
+        region = "Africa";
+    } else if (regionKey == 4) {
+        region = "Eurasia";
+    } else if (regionKey == 5) {
+        region = "Australia";
+    } 
+
+    let query = 'SELECT * FROM Animals WHERE regionID = ?';
+    let params = [regionKey];
+    const [rows] = await pool.query(query, params);
     // console.log(rows);
 
-    const animals = await animalsAndFacts();
+    const animals = await animalsAndFacts(regionKey);
 
     for (let i = 0; i < rows.length; i++) {
         rows[i].facts = await apiCall(rows[i].name);
     }
 
-    res.render('animalList.ejs', { animals });
+    res.render('animalList.ejs', { animals, region });
 });
 
 app.get('/logout', isUserAuthenticated, async (req, res) => {
     //destroys session assigned to user
     req.session.destroy(callback => {
         //this is what happens after the session is destroyed
-        res.redirect('/');
+        res.render('home.ejs', { redirect: false, logout: true });
     })
 })
 
@@ -215,12 +239,11 @@ app.listen(3000, () => {
     console.log("Express server running")
 });
 
-
 //function to check that the user is authenticated
 function isUserAuthenticated(req, res, next) {
     if (req.session.authenticated) {
         next();
     } else {
-        res.redirect('/');
+        res.render('home.ejs', { redirect: true, logout: false });
     }
 }
