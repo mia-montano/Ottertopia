@@ -1,4 +1,3 @@
-
 import express from 'express';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcrypt';
@@ -27,14 +26,12 @@ app.use(session({
     saveUninitialized: true,
 }))
 
-
 async function apiCall(animalName) {
     try {
         const url = `https://api.api-ninjas.com/v1/animals?name=${encodeURIComponent(animalName)}`;
         const response = await fetch(url, {
-            headers: { "X-Api-Key": "6I9EgGCItk8zpQvRLvpT78N3e6PRtraDHehewluu" },
+            headers: { "X-Api-Key": "PgEjau55FXxDODpT8vPt4yb579b09FreozhoBSRr" },
         });
-
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
@@ -51,9 +48,9 @@ async function apiCall(animalName) {
     }
 }
 
-async function animalsAndFacts(regionKey) {
-    let query = 'SELECT * FROM Animals WHERE regionID = ?';
-    let params = [regionKey];
+async function animalsAndFacts(region) {
+    let query = 'SELECT * FROM Animals NATURAL JOIN Regions WHERE region = ?';
+    let params = [region];
 
     const [rows] = await pool.query(query, params);
     for (let i = 0; i < rows.length; i++) {
@@ -62,17 +59,52 @@ async function animalsAndFacts(regionKey) {
     return rows;
 }
 
-async function getAnimalById(animalKey) {
-    let likesQuery = `SELECT * FROM Animals WHERE animalKey = ?`;
-    let params = [animalKey];
-    const [rows] = await pool.query(likesQuery, params);
-    console.log(rows);
-
-    if (rows.length < 1) {
-        return null;
-    } else {
-        return rows[0];
+function getDiets(animalList) {
+    let diets = [];
+    for (let animal of animalList) {
+        let diet = animal.facts[0].characteristics.diet;
+        if (!diets.includes(diet)) {
+            diets.push(diet);
+        }
     }
+
+    let diets_obj = {diets: diets};
+    return diets_obj;
+}
+
+function getHabitats(animalList) {
+    let habitats = [];
+    for (let animal of animalList) {
+        let habitat = animal.facts[0].characteristics.habitat;
+        if (!habitats.includes(habitat)) {
+            habitats.push(habitat);
+        }
+    }
+
+    let habitats_obj = {habitats: habitats};
+    return habitats_obj;
+}
+
+async function getRegionName(regionKey) {
+    let region = "";
+    let params = [regionKey];
+
+    let sql = "SELECT * FROM Regions WHERE regionID = ?;";
+    const [rows] = await pool.query(sql, params);
+    if (rows.length > 0) {
+        region = rows[0].region;
+    }
+
+    return region;
+}
+
+async function setAnimals(region) {
+    const animalsFetched = await animalsAndFacts(region);
+    for (let i = 0; i < animalsFetched.length; i++) {
+        animalsFetched[i].facts = await apiCall(animalsFetched[i].name);
+    }
+
+    return animalsFetched;
 }
 
 //routes
@@ -117,6 +149,59 @@ app.post('/login', async (req, res) => {
 
     //only if they have the correct username and password will it let them see the homepage
 })
+
+/* Filter the results by selected filters */
+app.post('/filter', async (req, res) => {
+    let diet = req.body.diets;
+    let region = req.body.region;
+    let selectedHabitats = [].concat(req.body.habitats || []);
+
+    // Refetch animals by region and setup information
+    let animalsFetched = await setAnimals(region);
+    let animalsArray = [];
+
+    if (!(selectedHabitats < 0)) {
+        // Filter animals by habitat
+        for (let habitat of selectedHabitats) {
+            for (let i = 0; i < animalsFetched.length; i++) {
+                if (animalsFetched[i].facts[0].characteristics.habitat == habitat) {
+                    animalsArray.push(animalsFetched[i]);
+                }
+            }
+        }
+    }
+
+    if (!(diet === "")) {
+        // Filter rendered animals by chosen diet
+        for (let i = 0; i < animalsFetched.length; i++) {
+            if (animalsFetched[i].facts[0].characteristics.diet == diet) {
+                animalsArray.push(animalsFetched[i]);
+            }
+        }
+    }
+
+    let diets = getDiets(animalsFetched);
+    let habitats = getHabitats(animalsFetched);
+
+    if (animalsArray.length < 1) {
+        res.render('animalList.ejs', {animals: animalsFetched, region, diets, habitats});
+    } else {
+        animalsArray = [...new Set(animalsArray)];
+        res.render('animalList.ejs', {animals: animalsArray, region, diets, habitats});
+    }
+})
+
+app.post('/refreshList', async (req, res) => {
+    let region = req.body.region;
+
+    // Refetch animals by region
+    let animalsFetched = await setAnimals(region);
+
+    let diets = getDiets(animalsFetched);
+    let habitats = getHabitats(animalsFetched);
+
+    res.render('animalList.ejs', {animals: animalsFetched, region, diets, habitats});
+});
 
 app.get('/newUser', (req, res) => {
     res.render('newUser.ejs');
@@ -182,39 +267,23 @@ app.get('/unlikeAnimal', async (req, res) => {
 });
 
 app.get('/regionMap', isUserAuthenticated, async (req, res) => {
-
     res.render('regionMap.ejs');
 })
 
 
 app.get('/animalList', isUserAuthenticated, async (req, res) => {
     let regionKey = req.query.regionKey;
-    let region;
+    let region = await getRegionName(regionKey)
 
-    if (regionKey == 1){
-        region = "North America";
-    } else if (regionKey == 2) {
-        region = "South America";
-    } else if (regionKey == 3) {
-        region = "Africa";
-    } else if (regionKey == 4) {
-        region = "Eurasia";
-    } else if (regionKey == 5) {
-        region = "Australia";
-    } 
+    let animals = await setAnimals(region);
+    //console.log(animals)
 
-    let query = 'SELECT * FROM Animals WHERE regionID = ?';
-    let params = [regionKey];
-    const [rows] = await pool.query(query, params);
-    // console.log(rows);
+    let diets = getDiets(animals);
+    //console.log(diets)
 
-    const animals = await animalsAndFacts(regionKey);
+    let habitats = getHabitats(animals);
 
-    for (let i = 0; i < rows.length; i++) {
-        rows[i].facts = await apiCall(rows[i].name);
-    }
-
-    res.render('animalList.ejs', { animals, region });
+    res.render('animalList.ejs', { animals, region, diets, habitats});
 });
 
 app.get('/logout', isUserAuthenticated, async (req, res) => {
