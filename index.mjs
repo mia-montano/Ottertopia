@@ -26,7 +26,6 @@ app.use(session({
     saveUninitialized: true,
 }))
 
-
 async function apiCall(animalName) {
     try {
         const url = `https://api.api-ninjas.com/v1/animals?name=${encodeURIComponent(animalName)}`;
@@ -49,9 +48,9 @@ async function apiCall(animalName) {
     }
 }
 
-async function animalsAndFacts(regionKey) {
-    let query = 'SELECT * FROM Animals WHERE regionID = ?';
-    let params = [regionKey];
+async function animalsAndFacts(region) {
+    let query = 'SELECT * FROM Animals NATURAL JOIN Regions WHERE region = ?';
+    let params = [region];
 
     const [rows] = await pool.query(query, params);
     for (let i = 0; i < rows.length; i++) {
@@ -73,44 +72,21 @@ function getDiets(animalList) {
     return diets_obj;
 }
 
-function getRegionId(region) {
-    let id = -1;
-
-    if (region == "North America") {
-        id = 1;
-    } else if (region == "South America") {
-        id = 1;
-    } else if (region == "Africa") {
-        id = 3;
-    } else if (region == "Eurasia") {
-        id = 4;
-    } else if (region == "Australia") {
-        id = 5;
-    }
-
-    return id;
-}
-
-function getRegionName(regionKey) {
+async function getRegionName(regionKey) {
     let region = "";
+    let params = [regionKey];
 
-    if (regionKey == 1){
-        region = "North America";
-    } else if (regionKey == 2) {
-        region = "South America";
-    } else if (regionKey == 3) {
-        region = "Africa";
-    } else if (regionKey == 4) {
-        region = "Eurasia";
-    } else if (regionKey == 5) {
-        region = "Australia";
+    let sql = "SELECT * FROM Regions WHERE regionID = ?;";
+    const [rows] = await pool.query(sql, params);
+    if (rows.length > 0) {
+        region = rows[0].region;
     }
 
     return region;
 }
 
 async function setAnimals(region) {
-    const animalsFetched = await animalsAndFacts(getRegionId(region));
+    const animalsFetched = await animalsAndFacts(region);
     for (let i = 0; i < animalsFetched.length; i++) {
         animalsFetched[i].facts = await apiCall(animalsFetched[i].name);
     }
@@ -263,7 +239,7 @@ app.get('/regionMap', isUserAuthenticated, async (req, res) => {
 
 app.get('/animalList', isUserAuthenticated, async (req, res) => {
     let regionKey = req.query.regionKey;
-    let region = getRegionName(regionKey)
+    let region = await getRegionName(regionKey)
 
     let animals = await setAnimals(region);
     //console.log(animals)
