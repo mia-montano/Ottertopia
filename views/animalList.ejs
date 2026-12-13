@@ -15,15 +15,22 @@
     <h1><%= region%></h1>
 
     <div id="filter-div">
-        <form action="/diet-filter" method="post">
+        <form action="/filter" method="post">
             <input type="hidden" name="region" value="<%=region%>">
 
             <label for="dietFilter"></label>
             <select name="diets" id="dietFilter">
+                <option selected value=""> </option>
                 <% for (let diet of diets.diets) { %>
                     <option value="<%=diet%>"> <%=diet%> </option>
                 <% } %>
             </select>
+
+            <label for="habitatFilter"></label>
+            <% for (let habitat of habitats.habitats) { %>
+                <input type="checkbox" name="habitats" value="<%=habitat%>"/> <%=habitat%>
+            <% } %>
+
             <button type="submit"> Filter </button>
         </form>
 

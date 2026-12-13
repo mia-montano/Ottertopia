@@ -72,6 +72,19 @@ function getDiets(animalList) {
     return diets_obj;
 }
 
+function getHabitats(animalList) {
+    let habitats = [];
+    for (let animal of animalList) {
+        let habitat = animal.facts[0].characteristics.habitat;
+        if (!habitats.includes(habitat)) {
+            habitats.push(habitat);
+        }
+    }
+
+    let habitats_obj = {habitats: habitats};
+    return habitats_obj;
+}
+
 async function getRegionName(regionKey) {
     let region = "";
     let params = [regionKey];
@@ -137,25 +150,45 @@ app.post('/login', async (req, res) => {
     //only if they have the correct username and password will it let them see the homepage
 })
 
-/* Filter the results by diet */
-app.post('/diet-filter', async (req, res) => {
+/* Filter the results by selected filters */
+app.post('/filter', async (req, res) => {
     let diet = req.body.diets;
     let region = req.body.region;
+    let selectedHabitats = [].concat(req.body.habitats || []);
 
     // Refetch animals by region and setup information
     let animalsFetched = await setAnimals(region);
-
-    // Filter rendered animals by chosen diet
     let animalsArray = [];
-    for (let i = 0; i < animalsFetched.length; i++) {
-        if (animalsFetched[i].facts[0].characteristics.diet == diet) {
-            animalsArray.push(animalsFetched[i]);
+
+    if (!(selectedHabitats < 0)) {
+        // Filter animals by habitat
+        for (let habitat of selectedHabitats) {
+            for (let i = 0; i < animalsFetched.length; i++) {
+                if (animalsFetched[i].facts[0].characteristics.habitat == habitat) {
+                    animalsArray.push(animalsFetched[i]);
+                }
+            }
+        }
+    }
+
+    if (!(diet === "")) {
+        // Filter rendered animals by chosen diet
+        for (let i = 0; i < animalsFetched.length; i++) {
+            if (animalsFetched[i].facts[0].characteristics.diet == diet) {
+                animalsArray.push(animalsFetched[i]);
+            }
         }
     }
 
     let diets = getDiets(animalsFetched);
+    let habitats = getHabitats(animalsFetched);
 
-    res.render('animalList.ejs', {animals: animalsArray, region, diets});
+    if (animalsArray.length < 1) {
+        res.render('animalList.ejs', {animals: animalsFetched, region, diets, habitats});
+    } else {
+        animalsArray = [...new Set(animalsArray)];
+        res.render('animalList.ejs', {animals: animalsArray, region, diets, habitats});
+    }
 })
 
 app.post('/refreshList', async (req, res) => {
@@ -165,8 +198,9 @@ app.post('/refreshList', async (req, res) => {
     let animalsFetched = await setAnimals(region);
 
     let diets = getDiets(animalsFetched);
+    let habitats = getHabitats(animalsFetched);
 
-    res.render('animalList.ejs', {animals: animalsFetched, region, diets});
+    res.render('animalList.ejs', {animals: animalsFetched, region, diets, habitats});
 });
 
 app.get('/newUser', (req, res) => {
@@ -247,7 +281,9 @@ app.get('/animalList', isUserAuthenticated, async (req, res) => {
     let diets = getDiets(animals);
     //console.log(diets)
 
-    res.render('animalList.ejs', { animals, region, diets});
+    let habitats = getHabitats(animals);
+
+    res.render('animalList.ejs', { animals, region, diets, habitats});
 });
 
 app.get('/logout', isUserAuthenticated, async (req, res) => {
