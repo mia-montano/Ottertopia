@@ -1,33 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-
+    <title>Login | Ottertopia</title>
     <%- include('partials/includes.ejs') %>
 </head>
+
 <body>
     <%- include('partials/navbar.ejs') %>
+        <main class="page-content">
+            <h1>Login</h1>
+                <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
+                <% if (success) { %><p class="form-message success" role="status"><%= success %></p><% } %>
 
-    <h1>Login</h1>
-    <form action="/login" method="post">
-        <% if (error.length > 0) { %>
-            <p> <%=error%> </p>
-        <% } %>
-        
-        <label for="username-input">Username</label>
-        <input id="username-input" name="username">
-        <br/>
-        <label for="password-input">Password</label>
-        <input id="password-input" name="password">
+            <form action="/login" method="post" class="account-form">
+                <label for="username-input">Username</label>
+                <input id="username-input" name="username" type="text" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username">
+                <label for="password-input">Password</label>
+                <input id="password-input" name="password" type="password" required maxlength="72" autocomplete="current-password">
+                <button type="submit">Login</button>
+                <p>New to Ottertopia? <a href="/newUser">Create an account</a>.</p>
+            </form>
 
-
-        <button>Login</button>
-        <p>or <a href="/newUser">click here</a> to sign up!</p>
-        
-    </form>
-
+        </main>
     <%- include('partials/footer.ejs') %>
 </body>
+
 </html>

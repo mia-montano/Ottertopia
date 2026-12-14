@@ -1,14 +1,25 @@
 import express from 'express';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcrypt';
-import session from 'express-session'
+import session from 'express-session';
+
+import {
+    normalizeUsername,
+    validateUsername,
+    validatePassword,
+    parsePositiveInteger,
+    validateAnimalName,
+    validateImageUrl,
+} from './lib/validation.mjs';
 
 const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
 
 app.set('view engine', 'ejs');
 app.use(express.static('public'));
 
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: false, limit: '20kb' }));
+app.use(express.json({ limit: '20kb' }));
 
 const pool = mysql.createPool({
     host: "mkorvuw3sl6cu9ms.cbetxkdyhwsb.us-east-1.rds.amazonaws.com",
@@ -16,303 +27,315 @@ const pool = mysql.createPool({
     password: "a8tvefeif236p8va",
     database: "qk24r961ww1v9hrc",
     connectionLimit: 10,
-    waitForConnections: true
+    saveUninitialized: false,
 });
 
 app.set('trust proxy', 1) //trust proxy first
 app.use(session({
     secret: 'keyboard-cat', //password for lockbox holding every session - realistically should be set to update periodically
     resave: false,
-    saveUninitialized: true,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProduction,
+        maxAge: 1000 * 60 * 60 * 4,
+    },
 }))
 
+function getCharacteristics(animal) {
+    return animal?.facts?.[0]?.characteristics || {};
+}
+
 async function apiCall(animalName) {
+    const apiKey = 'PgEjau55FXxDODpT8vPt4yb579b09FreozhoBSRr';
+
     try {
         const url = `https://api.api-ninjas.com/v1/animals?name=${encodeURIComponent(animalName)}`;
-        const response = await fetch(url, {
-            headers: { "X-Api-Key": "PgEjau55FXxDODpT8vPt4yb579b09FreozhoBSRr" },
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
+        const response = await fetch(url, { headers: { 'X-Api-Key': apiKey } });
+        if (!response.ok) return [];
         const factData = await response.json();
-        console.log(factData);
-
-        return factData;
-
-    } catch (err) {
-        console.log('error accessing API endpoint');
+        return Array.isArray(factData) ? factData : [];
+    } catch (error) {
+        console.error('Animal facts API request failed:', error.message);
         return [];
     }
 }
 
 async function animalsAndFacts(region) {
-    let query = 'SELECT * FROM Animals NATURAL JOIN Regions WHERE region = ?';
-    let params = [region];
-
-    const [rows] = await pool.query(query, params);
-    for (let i = 0; i < rows.length; i++) {
-        rows[i].facts = await apiCall(rows[i].name);
+    const [rows] = await pool.query(
+        'SELECT * FROM Animals NATURAL JOIN Regions WHERE region = ?',
+        [region]
+    );
+    for (const animal of rows) {
+        animal.facts = await apiCall(animal.name);
     }
     return rows;
 }
 
 function getDiets(animalList) {
-    let diets = [];
-    for (let animal of animalList) {
-        let diet = animal.facts[0].characteristics.diet;
-        if (!diets.includes(diet)) {
-            diets.push(diet);
-        }
+    const diets = new Set();
+    for (const animal of animalList) {
+        const diet = getCharacteristics(animal).diet;
+        if (diet) diets.add(diet);
     }
-
-    let diets_obj = {diets: diets};
-    return diets_obj;
+    return { diets: [...diets].sort() };
 }
 
 function getHabitats(animalList) {
-    let habitats = [];
-    for (let animal of animalList) {
-        let habitat = animal.facts[0].characteristics.habitat;
-        if (!habitats.includes(habitat)) {
-            habitats.push(habitat);
-        }
+    const habitats = new Set();
+    for (const animal of animalList) {
+        const habitat = getCharacteristics(animal).habitat;
+        if (habitat) habitats.add(habitat);
     }
+    return { habitats: [...habitats].sort() };
+}
 
-    let habitats_obj = {habitats: habitats};
-    return habitats_obj;
+async function getRegions() {
+    const [rows] = await pool.query('SELECT regionID, region FROM Regions ORDER BY region');
+    return rows;
 }
 
 async function getRegionName(regionKey) {
-    let region = "";
-    let params = [regionKey];
-
-    let sql = "SELECT * FROM Regions WHERE regionID = ?;";
-    const [rows] = await pool.query(sql, params);
-    if (rows.length > 0) {
-        region = rows[0].region;
-    }
-
-    return region;
+    const regionId = parsePositiveInteger(String(regionKey ?? ''));
+    if (!regionId) return '';
+    const [rows] = await pool.query('SELECT * FROM Regions WHERE regionID = ?', [regionId]);
+    return rows.length ? rows[0].region : '';
 }
 
 async function setAnimals(region) {
-    const animalsFetched = await animalsAndFacts(region);
-    for (let i = 0; i < animalsFetched.length; i++) {
-        animalsFetched[i].facts = await apiCall(animalsFetched[i].name);
-    }
+    // animalsAndFacts already fetches API facts; do not make the same calls twice.
+    return animalsAndFacts(region);
+}
 
-    return animalsFetched;
+function renderLoginError(res, error) {
+    return res.status(400).render('login.ejs', { error, success: '' });
+}
+
+function renderSignupError(res, error, username = '') {
+    return res.status(400).render('newUser.ejs', { error, username });
 }
 
 //routes
+// Public landing and account pages.
 app.get('/', (req, res) => {
     res.render('home.ejs', { redirect: false, logout: false });
 });
 
 app.get('/login', (req, res) => {
-    res.render('login.ejs', { error: {} });
+    res.render('login.ejs', { error: '', success: req.query.created ? 'Account created. Please log in.' : '' });
 });
 
 app.post('/login', async (req, res) => {
-    //retireving entered information
-    let username = req.body.username;
-    let password = req.body.password;
-
-    // const animals = await animalsAndFacts();
-
-    //select user that matches entered username
-    let checkUserQuery =
-        `SELECT * FROM Accounts 
-    WHERE username = ?`;
-
-    let params = [username];
-    let [rows] = await pool.query(checkUserQuery, params);
-
-    //if no user is found... they typed in the wrong one
-    if (rows.length > 0 && await bcrypt.compare(password, rows[0].password)) {
-
-        req.session.authenticated = true;
-        req.session.role = 'admin';
-        req.session.username = username; //can add more of these
-
-        // let query = 'SELECT * FROM Animals';
-        // const [rows] = await pool.query(query);
-        // console.log(rows);
-        res.redirect('/regionMap');
-    } else {
-        let error = "Username or password is incorrect";
-        res.render('login.ejs', { error: error });
+    const usernameResult = validateUsername(req.body.username);
+    const password = typeof req.body.password === 'string' ? req.body.password : '';
+    if (!usernameResult.valid || !password) {
+        return renderLoginError(res, 'Enter a valid username and password.');
     }
 
-    //only if they have the correct username and password will it let them see the homepage
-})
-
-/* Filter the results by selected filters */
-app.post('/filter', async (req, res) => {
-    let diet = req.body.diets;
-    let region = req.body.region;
-    let selectedHabitats = [].concat(req.body.habitats || []);
-
-    // Refetch animals by region and setup information
-    let animalsFetched = await setAnimals(region);
-    let animalsArray = [];
-
-    if (!(selectedHabitats < 0)) {
-        // Filter animals by habitat
-        for (let habitat of selectedHabitats) {
-            for (let i = 0; i < animalsFetched.length; i++) {
-                if (animalsFetched[i].facts[0].characteristics.habitat == habitat) {
-                    animalsArray.push(animalsFetched[i]);
-                }
-            }
-        }
+    const [rows] = await pool.query('SELECT * FROM Accounts WHERE username = ?', [usernameResult.value]);
+    if (!rows.length || !(await bcrypt.compare(password, rows[0].password))) {
+        return renderLoginError(res, 'Username or password is incorrect.');
     }
 
-    if (!(diet === "")) {
-        // Filter rendered animals by chosen diet
-        for (let i = 0; i < animalsFetched.length; i++) {
-            if (animalsFetched[i].facts[0].characteristics.diet == diet) {
-                animalsArray.push(animalsFetched[i]);
-            }
-        }
-    }
-
-    let diets = getDiets(animalsFetched);
-    let habitats = getHabitats(animalsFetched);
-
-    if (animalsArray.length < 1) {
-        res.render('animalList.ejs', {animals: animalsFetched, region, diets, habitats});
-    } else {
-        animalsArray = [...new Set(animalsArray)];
-        res.render('animalList.ejs', {animals: animalsArray, region, diets, habitats});
-    }
-})
-
-app.post('/refreshList', async (req, res) => {
-    let region = req.body.region;
-
-    // Refetch animals by region
-    let animalsFetched = await setAnimals(region);
-
-    let diets = getDiets(animalsFetched);
-    let habitats = getHabitats(animalsFetched);
-
-    res.render('animalList.ejs', {animals: animalsFetched, region, diets, habitats});
+    await new Promise((resolve, reject) => {
+        req.session.regenerate(error => error ? reject(error) : resolve());
+    });
+    req.session.authenticated = true;
+    req.session.role = 'user';
+    req.session.username = usernameResult.value;
+    return res.redirect('/regionMap');
 });
 
 app.get('/newUser', (req, res) => {
-    res.render('newUser.ejs');
-})
+    res.render('newUser.ejs', { error: '', username: '' });
+});
 
 app.post('/createUser', async (req, res) => {
-    let username = req.body.username;
-    let password = req.body.password;
+    const usernameResult = validateUsername(req.body.username);
+    const passwordResult = validatePassword(req.body.password);
+    const username = normalizeUsername(req.body.username);
 
-    let createUserSql = `INSERT INTO Accounts (username, password) VALUES (?, ?)`;
-
-    let hashedPassword = await bcrypt.hash(password, 10);
-
-    let params = [username, hashedPassword];
-
-    const [rows] = await pool.query(createUserSql, params);
-
-    res.redirect('/login');
-});
-
-//this endpoint should contact the database
-//and update a animal so it's liked
-app.get('/likeAnimal', async (req, res) => {
-    //retrieve which animal we're liking
-    let animalKey = req.query.animalKey;
+    if (!usernameResult.valid) return renderSignupError(res, usernameResult.message, username);
+    if (!passwordResult.valid) return renderSignupError(res, passwordResult.message, username);
 
     try {
-        //needs to be a sql query that actually
-        //updates whether the record is liked or not
-        /* TODO: write the sql to like the quote */
-        let likeSql = "UPDATE Animals SET likes = likes + 1 WHERE animalKey = ?";
-        let params = [animalKey];
-        const [rows] = await pool.query(likeSql, params);
+        const [existing] = await pool.query('SELECT 1 FROM Accounts WHERE username = ? LIMIT 1', [usernameResult.value]);
+        if (existing.length) {
+            return renderSignupError(res, 'That username is already taken. Please choose another.', usernameResult.value);
+        }
 
-        //the save worked
-        //send a message to the user that save was successful
-        res.json({ successful: true });
-    } catch (err) {
-        //the quote like failed to save
-        res.json({ successful: false });
+        const hashedPassword = await bcrypt.hash(passwordResult.value, 12);
+        await pool.query(
+            'INSERT INTO Accounts (username, password) VALUES (?, ?)',
+            [usernameResult.value, hashedPassword]
+        );
+        return res.redirect('/login?created=1');
+    } catch (error) {
+        // The database should also enforce UNIQUE(username) to prevent race-condition duplicates.
+        if (error.code === 'ER_DUP_ENTRY') {
+            return renderSignupError(res, 'That username is already taken. Please choose another.', usernameResult.value);
+        }
+        throw error;
     }
 });
 
-app.get('/unlikeAnimal', async (req, res) => {
-    //retrieve which animal we're liking
-    let animalKey = req.query.animalKey;
-
-    try {
-        //needs to be a sql query that actually
-        //updates whether the record is liked or not
-        /* TODO: write the sql to like the quote */
-        let unlikeSql = "UPDATE Animals SET likes = likes - 1 WHERE animalKey = ?";
-        let params = [animalKey];
-        const [rows] = await pool.query(unlikeSql, params);
-
-        //the save worked
-        //send a message to the user that save was successful
-        res.json({ successful: true });
-    } catch (err) {
-        //the quote like failed to save
-        res.json({ successful: false });
-    }
-});
-
+// All animal browsing and mutation routes require a signed-in user.
 app.get('/regionMap', isUserAuthenticated, async (req, res) => {
     res.render('regionMap.ejs');
-})
-
+});
 
 app.get('/animalList', isUserAuthenticated, async (req, res) => {
-    let regionKey = req.query.regionKey;
-    let region = await getRegionName(regionKey)
+    const region = await getRegionName(req.query.regionKey);
+    if (!region) return res.status(404).render('error.ejs', { message: 'That region could not be found.' });
 
-    let animals = await setAnimals(region);
-    //console.log(animals)
-
-    let diets = getDiets(animals);
-    //console.log(diets)
-
-    let habitats = getHabitats(animals);
-
-    res.render('animalList.ejs', { animals, region, diets, habitats});
+    const animals = await setAnimals(region);
+    res.render('animalList.ejs', { animals, region, diets: getDiets(animals), habitats: getHabitats(animals) });
 });
 
-app.get('/logout', isUserAuthenticated, async (req, res) => {
-    //destroys session assigned to user
-    req.session.destroy(callback => {
-        //this is what happens after the session is destroyed
-        res.render('home.ejs', { redirect: false, logout: true });
-    })
-})
+app.post('/filter', isUserAuthenticated, async (req, res) => {
+    const region = typeof req.body.region === 'string' ? req.body.region : '';
+    const diet = typeof req.body.diets === 'string' ? req.body.diets : '';
+    const selectedHabitats = [].concat(req.body.habitats || []).filter(value => typeof value === 'string');
+    const allAnimals = await setAnimals(region);
+    const filteredAnimals = allAnimals.filter(animal => {
+        const characteristics = getCharacteristics(animal);
+        const matchesDiet = !diet || characteristics.diet === diet;
+        const matchesHabitat = !selectedHabitats.length || selectedHabitats.includes(characteristics.habitat);
+        return matchesDiet && matchesHabitat;
+    });
 
-app.get("/dbTest", async (req, res) => {
-    try {
-        const [rows] = await pool.query("SELECT CURDATE()");
-        res.send(rows);
-    } catch (err) {
-        console.error("Database error:", err);
-        res.status(500).send("Database error!");
-    }
-});//dbTest
-
-app.listen(3000, () => {
-    console.log("Express server running")
+    res.render('animalList.ejs', {
+        animals: filteredAnimals,
+        region,
+        diets: getDiets(allAnimals),
+        habitats: getHabitats(allAnimals),
+    });
 });
 
-//function to check that the user is authenticated
-function isUserAuthenticated(req, res, next) {
-    if (req.session.authenticated) {
-        next();
-    } else {
-        res.render('home.ejs', { redirect: true, logout: false });
+app.post('/refreshList', isUserAuthenticated, async (req, res) => {
+    const region = typeof req.body.region === 'string' ? req.body.region : '';
+    const animals = await setAnimals(region);
+    res.render('animalList.ejs', { animals, region, diets: getDiets(animals), habitats: getHabitats(animals) });
+});
+
+// Add an animal (the second INSERT action required by the project rubric).
+app.get('/addAnimal', isUserAuthenticated, async (req, res) => {
+    const regions = await getRegions();
+    const selectedRegion = parsePositiveInteger(String(req.query.regionKey ?? ''));
+    res.render('addAnimal.ejs', { regions, selectedRegion, error: '' });
+});
+
+app.post('/addAnimal', isUserAuthenticated, async (req, res) => {
+    const nameResult = validateAnimalName(req.body.name);
+    const imageResult = validateImageUrl(req.body.img);
+    const regionId = parsePositiveInteger(String(req.body.regionID ?? ''));
+    const regions = await getRegions();
+
+    if (!nameResult.valid || !imageResult.valid || !regionId) {
+        const error = !nameResult.valid ? nameResult.message
+            : !imageResult.valid ? imageResult.message
+                : 'Please choose a valid region.';
+        return res.status(400).render('addAnimal.ejs', { regions, selectedRegion: regionId, error });
     }
+
+    const [regionRows] = await pool.query('SELECT regionID FROM Regions WHERE regionID = ?', [regionId]);
+    if (!regionRows.length) {
+        return res.status(400).render('addAnimal.ejs', { regions, selectedRegion: '', error: 'That region does not exist.' });
+    }
+
+    // Column names match the fields already read by the existing animal list.
+    await pool.query(
+        'INSERT INTO Animals (name, regionID, img, likes) VALUES (?, ?, ?, 0)',
+        [nameResult.value, regionId, imageResult.value]
+    );
+    return res.redirect(`/animalList?regionKey=${regionId}`);
+});
+
+// Edit the name and image URL of an existing animal (SQL UPDATE).
+app.get('/editAnimal', isUserAuthenticated, async (req, res) => {
+    const animalKey = parsePositiveInteger(String(req.query.animalKey ?? ''));
+    if (!animalKey) return res.status(400).render('error.ejs', { message: 'Invalid animal.' });
+
+    const [rows] = await pool.query('SELECT * FROM Animals WHERE animalKey = ?', [animalKey]);
+    if (!rows.length) return res.status(404).render('error.ejs', { message: 'Animal not found.' });
+    return res.render('editAnimal.ejs', { animal: rows[0], error: '' });
+});
+
+app.post('/editAnimal', isUserAuthenticated, async (req, res) => {
+    const animalKey = parsePositiveInteger(String(req.body.animalKey ?? ''));
+    const nameResult = validateAnimalName(req.body.name);
+    const imageResult = validateImageUrl(req.body.img);
+    if (!animalKey) return res.status(400).render('error.ejs', { message: 'Invalid animal.' });
+
+    const [rows] = await pool.query('SELECT * FROM Animals WHERE animalKey = ?', [animalKey]);
+    if (!rows.length) return res.status(404).render('error.ejs', { message: 'Animal not found.' });
+    if (!nameResult.valid || !imageResult.valid) {
+        const error = !nameResult.valid ? nameResult.message : imageResult.message;
+        return res.status(400).render('editAnimal.ejs', {
+            animal: { ...rows[0], name: typeof req.body.name === 'string' ? req.body.name : rows[0].name, img: typeof req.body.img === 'string' ? req.body.img : rows[0].img },
+            error,
+        });
+    }
+
+    await pool.query(
+        'UPDATE Animals SET name = ?, img = ? WHERE animalKey = ?',
+        [nameResult.value, imageResult.value, animalKey]
+    );
+    return res.redirect(`/animalList?regionKey=${rows[0].regionID}`);
+});
+
+app.post('/likeAnimal', isUserAuthenticated, async (req, res) => {
+    const animalKey = parsePositiveInteger(String(req.body.animalKey ?? ''));
+    if (!animalKey) return res.status(400).json({ successful: false, message: 'Invalid animal.' });
+
+    const [result] = await pool.query(
+        'UPDATE Animals SET likes = COALESCE(likes, 0) + 1 WHERE animalKey = ?',
+        [animalKey]
+    );
+    if (!result.affectedRows) return res.status(404).json({ successful: false, message: 'Animal not found.' });
+    return res.json({ successful: true });
+});
+
+app.post('/unlikeAnimal', isUserAuthenticated, async (req, res) => {
+    const animalKey = parsePositiveInteger(String(req.body.animalKey ?? ''));
+    if (!animalKey) return res.status(400).json({ successful: false, message: 'Invalid animal.' });
+
+    const [result] = await pool.query(
+        'UPDATE Animals SET likes = GREATEST(COALESCE(likes, 0) - 1, 0) WHERE animalKey = ?',
+        [animalKey]
+    );
+    if (!result.affectedRows) return res.status(404).json({ successful: false, message: 'Animal not found.' });
+    return res.json({ successful: true });
+});
+
+app.get('/logout', isUserAuthenticated, (req, res, next) => {
+    req.session.destroy(error => {
+        if (error) return next(error);
+        res.clearCookie('connect.sid');
+        return res.redirect('/');
+    });
+});
+
+// A small diagnostic endpoint that does not expose database contents.
+app.get('/dbTest', isUserAuthenticated, async (req, res) => {
+    await pool.query('SELECT 1');
+    res.send('Database connection successful.');
+});
+
+app.use((req, res) => {
+    res.status(404).render('error.ejs', { message: 'The page you requested could not be found.' });
+});
+
+app.use((error, req, res, next) => {
+    console.error('Application request failed:', error.message);
+    if (res.headersSent) return next(error);
+    return res.status(500).render('error.ejs', { message: 'Something went wrong. Please try again later.' });
+});
+
+if (process.env.NODE_ENV !== 'test') {
+    const port = Number(process.env.PORT) || 3000;
+    app.listen(port, () => console.log(`Express server listening on port ${port}`));
 }
+
+export { app, pool, getDiets, getHabitats, getRegionName, setAnimals };
