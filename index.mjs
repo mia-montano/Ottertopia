@@ -309,6 +309,15 @@ app.post('/unlikeAnimal', isUserAuthenticated, async (req, res) => {
     return res.json({ successful: true });
 });
 
+//function to check that the user is authenticated
+function isUserAuthenticated(req, res, next) {
+    if (req.session.authenticated) {
+        next();
+    } else {
+        res.render('home.ejs', { redirect: true, logout: false });
+    }
+}
+
 app.get('/logout', isUserAuthenticated, (req, res, next) => {
     req.session.destroy(error => {
         if (error) return next(error);
