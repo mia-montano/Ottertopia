@@ -13,90 +13,139 @@
         <main class="page-content">
             <h1>Animals in <%= region %></h1>
             <p><a href="/addAnimal">Add an animal</a></p>
-                <div id="filter-div">
-                    <form action="/filter" method="post">
-                        <input type="hidden" name="region" value="<%= region %>">
-                        <label for="dietFilter">Diet</label>
-                        <select name="diets" id="dietFilter">
-                            <option selected value="">All diets</option>
-                            <% for (const diet of diets.diets) { %><option value="<%= diet %>"><%= diet %></option><% } %>
-                        </select>
-                        <fieldset>
-                            <legend>Habitats</legend>
-                            <% for (const habitat of habitats.habitats) { %>
-                                <label><input type="checkbox" name="habitats" value="<%= habitat %>"> <%= habitat %></label>
-                            <% } %>
-                        </fieldset>
-                        <button type="submit">Filter</button>
-                    </form>
-                    <form action="/refreshList" method="post">
-                        <input type="hidden" name="region" value="<%= region %>">
-                        <button type="submit">Clear Filters</button>
-                    </form>
-                </div>
+            <div class="animal-search">
+                <label for="animal-search-input">Search animals on this page</label>
+                <input id="animal-search-input" type="search" placeholder="Search by animal name" autocomplete="off">
+                <button type="button" id="clear-animal-search">Clear search</button>
+                <p id="animal-search-count" role="status" aria-live="polite"></p>
+            </div>
+            <div id="filter-div">
+                <form action="/filter" method="post">
+                    <input type="hidden" name="region" value="<%= region %>">
+                    <label for="dietFilter">Diet</label>
+                    <select name="diets" id="dietFilter">
+                        <option selected value="">All diets</option>
+                        <% for (const diet of diets.diets) { %><option value="<%= diet %>"><%= diet %></option><% } %>
+                    </select>
+                    <fieldset>
+                        <legend>Habitats</legend>
+                        <% for (const habitat of habitats.habitats) { %>
+                            <label><input type="checkbox" name="habitats" value="<%= habitat %>"> <%= habitat %></label>
+                        <% } %>
+                    </fieldset>
+                    <button type="submit">Filter</button>
+                </form>
+                <form action="/refreshList" method="post">
+                    <input type="hidden" name="region" value="<%= region %>">
+                    <button type="submit">Clear Filters</button>
+                </form>
+            </div>
 
             <% if (!animals.length) { %><p>No animals match those filters.</p><% } %>
-                <section class="animal-grid" aria-label="Animals">
-                    <% for (const animal of animals) { %>
-                        <article class="animal-card">
-                            <img src="<%= animal.img || '/images/animal-placeholder.png' %>" alt="<%= animal.name %>" loading="lazy">
-                            <h2><%= animal.name %></h2>
-                            <a href="/editAnimal?animalKey=<%= animal.animalKey %>">Edit animal</a>
-                            <button type="button" class="like-button" data-animal-key="<%= animal.animalKey %>" aria-pressed="false" aria-label="Like <%= animal.name %>">
-                                <i class="bi bi-heart" aria-hidden="true"></i>
-                                <span class="like-count"><%= Number(animal.likes) || 0 %></span>
-                            </button>
-                            <% if (animal.facts && animal.facts.length > 0 && animal.facts[0].characteristics) { %>
-                                <% const c = animal.facts[0].characteristics; %>
-                                <ul>
-                                    <li>Population: <%= c.estimated_population_size || 'Unknown' %></li>
-                                    <li>Lifespan: <%= c.lifespan || 'Unknown' %></li>
-                                    <li>Habitat: <%= c.habitat || 'Unknown' %></li>
-                                    <li>Diet: <%= c.diet || 'Unknown' %></li>
-                                    <li>Highest speed: <%= c.top_speed || 'Unknown' %></li>
-                                    <li>Young: <%= c.name_of_young || 'Unknown' %></li>
-                                    <li>Group behavior: <%= c.group_behavior || 'Unknown' %></li>
-                                    <li>Biggest threat: <%= c.biggest_threat || 'Unknown' %></li>
-                                </ul>
-                            <% } else { %>
-                                <p>Animal facts are currently unavailable.</p>
-                            <% } %>
-                        </article>
-                    <% } %>
-                </section>
+            <section class="animal-grid" aria-label="Animals">
+                <% for (const animal of animals) { %>
+                    <article class="animal-card" data-animal-name="<%= animal.name %>" data-animal-diet="<%= animal.facts?.[0]?.characteristics?.diet || '' %>" data-animal-habitat="<%= animal.facts?.[0]?.characteristics?.habitat || '' %>">
+                        <% if (animal.img) { %><img src="<%= animal.img %>" alt="Photo of <%= animal.name %>" loading="lazy"><% } %>
+                        <h2><%= animal.name %></h2>
+                        <a href="/editAnimal?animalKey=<%= animal.animalKey %>">Edit animal</a>
+                        <button type="button" class="like-button" data-animal-key="<%= animal.animalKey %>" aria-pressed="false" aria-label="Like <%= animal.name %>">
+                            <i class="bi bi-heart" aria-hidden="true"></i>
+                            <span class="like-count"><%= Number(animal.likes) || 0 %></span>
+                        </button>
+                        <% if (animal.facts && animal.facts.length > 0 && animal.facts[0].characteristics) { %>
+                            <% const c = animal.facts[0].characteristics; %>
+                            <ul>
+                                <li>Population: <%= c.estimated_population_size || 'Unknown' %></li>
+                                <li>Lifespan: <%= c.lifespan || 'Unknown' %></li>
+                                <li>Habitat: <%= c.habitat || 'Unknown' %></li>
+                                <li>Diet: <%= c.diet || 'Unknown' %></li>
+                                <li>Highest speed: <%= c.top_speed || 'Unknown' %></li>
+                                <li>Young: <%= c.name_of_young || 'Unknown' %></li>
+                                <li>Group behavior: <%= c.group_behavior || 'Unknown' %></li>
+                                <li>Biggest threat: <%= c.biggest_threat || 'Unknown' %></li>
+                            </ul>
+                        <% } else { %>
+                            <p>Animal facts are currently unavailable.</p>
+                        <% } %>
+                    </article>
+                <% } %>
+            </section>
             <p id="like-status" role="status" aria-live="polite"></p>
         </main>
-    <%- include('partials/footer.ejs') %>
+        <%- include('partials/footer.ejs') %>
         <script>
-            document.querySelectorAll('.like-button').forEach((button) => {
-                button.addEventListener('click', async () => {
-                    const wasLiked = button.getAttribute('aria-pressed') === 'true';
-                    const endpoint = wasLiked ? '/unlikeAnimal' : '/likeAnimal';
-                    const status = document.getElementById('like-status');
-                    button.disabled = true;
-                    try {
-                        const response = await fetch(endpoint, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ animalKey: button.dataset.animalKey })
-                        });
-                        const result = await response.json();
-                        if (!response.ok || !result.successful) throw new Error(result.message || 'Could not update like.');
-                        button.setAttribute('aria-pressed', String(!wasLiked));
-                        const icon = button.querySelector('i');
-                        icon.classList.toggle('bi-heart-fill', !wasLiked);
-                        icon.classList.toggle('bi-heart', wasLiked);
-                        const count = button.querySelector('.like-count');
-                        count.textContent = String(Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1)));
-                        status.textContent = wasLiked ? 'Like removed.' : 'Animal liked.';
-                    } catch (error) {
-                        status.textContent = error.message;
-                    } finally {
-                        button.disabled = false;
+            const searchInput = document.getElementById('animal-search-input');
+            const clearSearchButton = document.getElementById('clear-animal-search');
+            const animalCards = Array.from(document.querySelectorAll('.animal-card'));
+            const searchCount = document.getElementById('animal-search-count');
+            const likeStatus = document.getElementById('like-status');
+
+                function normalizeSearchText(value) {
+                    return String(value || '').trim().toLocaleLowerCase();
+                }
+
+                function updateAnimalSearch() {
+                    const searchTerm = normalizeSearchText(searchInput.value);
+                    let visibleAnimals = 0;
+                    animalCards.forEach((card) => {
+                        const name = normalizeSearchText(card.dataset.animalName);
+                        const diet = normalizeSearchText(card.dataset.animalDiet);
+                        const habitat = normalizeSearchText(card.dataset.animalHabitat);
+                        const matches = !searchTerm || name.includes(searchTerm) || diet.includes(searchTerm) || habitat.includes(searchTerm);
+                        card.hidden = !matches;
+                        if (matches) visibleAnimals += 1;
+                    });
+
+                    searchCount.textContent = `${visibleAnimals} of ${animalCards.length} animals shown.`;
+                }
+
+                searchInput.addEventListener('input', updateAnimalSearch);
+                clearSearchButton.addEventListener('click', () => {
+                    searchInput.value = '';
+                    updateAnimalSearch();
+                    searchInput.focus();
+                });
+                searchInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape') {
+                        searchInput.value = '';
+                        updateAnimalSearch();
                     }
                 });
-            });
+                updateAnimalSearch();
+
+                document.querySelectorAll('.like-button').forEach((button) => {
+                    button.addEventListener('click', async () => {
+                        const wasLiked = button.getAttribute('aria-pressed') === 'true';
+                        const endpoint = wasLiked ? '/unlikeAnimal' : '/likeAnimal';
+                        button.disabled = true;
+
+                        try {
+                            const response = await fetch(endpoint, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ animalKey: button.dataset.animalKey })
+                            });
+
+                            const result = await response.json();
+                            if (!response.ok || !result.successful) {
+                                throw new Error(result.message || 'Could not update like.');
+                            }
+
+                            button.setAttribute('aria-pressed', String(!wasLiked));
+                            const icon = button.querySelector('i');
+                            icon.classList.toggle('bi-heart-fill', !wasLiked);
+                            icon.classList.toggle('bi-heart', wasLiked);
+                            const count = button.querySelector('.like-count');
+                            const nextCount = Number(count.textContent) + (wasLiked ? -1 : 1);
+                            count.textContent = String(Math.max(0, nextCount));
+                            likeStatus.textContent = wasLiked ? 'Like removed.' : 'Animal liked.';
+                        } catch (error) {
+                            likeStatus.textContent = error.message;
+                        } finally {
+                            button.disabled = false;
+                        }
+                    });
+                });
         </script>
 </body>
-
 </html>
