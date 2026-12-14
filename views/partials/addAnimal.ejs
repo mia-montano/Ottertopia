@@ -9,26 +9,26 @@
 </head>
 
 <body>
-    <%- include('partials/navbar.ejs') %>
-        <main class="page-content">
-            <h1>Add an Animal</h1>
-                <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
-                    <form action="/addAnimal" method="post" class="account-form">
-                        <label for="animal-name">Animal name</label>
-                        <input id="animal-name" name="name" type="text" required minlength="2" maxlength="80">
-                        <label for="animal-region">Region</label>
-                        <select id="animal-region" name="regionID" required>
-                            <option value="">Choose a region</option>
-                                <% for (const region of regions) { %>
-                                <option value="<%= region.regionID %>" <%= Number(selectedRegion) === Number(region.regionID) ? 'selected' : '' %>><%= region.region %></option>
-                                <% } %>
-                        </select>
-                        <label for="animal-image">Image URL (optional)</label>
-                        <input id="animal-image" name="img" type="url" placeholder="https://example.com/animal.jpg">
-                        <button type="submit">Add Animal</button>
-                    </form>
-            <a href="/regionMap">Back to regions</a>
-        </main>
-    <%- include('partials/footer.ejs') %>
+<%- include('partials/navbar.ejs') %>
+<main id="main-content" class="page-content">
+    <h1>Add an Animal</h1>
+    <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
+    <form action="/addAnimal" method="post" class="account-form">
+        <label for="animal-name">Animal name</label>
+        <input id="animal-name" name="name" type="text" required minlength="2" maxlength="80">
+        <label for="animal-region">Region</label>
+        <select id="animal-region" name="regionID" required>
+            <option value="">Choose a region</option>
+            <% for (const region of regions) { %>
+                <option value="<%= region.regionID %>" <%= Number(selectedRegion) === Number(region.regionID) ? 'selected' : '' %>><%= region.region %></option>
+            <% } %>
+        </select>
+        <label for="animal-image">Image URL (optional)</label>
+        <input id="animal-image" name="img" type="url" placeholder="https://example.com/animal.jpg">
+        <button type="submit">Add Animal</button>
+    </form>
+    <a href="/regionMap">Back to regions</a>
+</main>
+<%- include('partials/footer.ejs') %>
 </body>
 </html>

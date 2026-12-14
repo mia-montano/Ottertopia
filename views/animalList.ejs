@@ -10,7 +10,7 @@
 
 <body>
     <%- include('partials/navbar.ejs') %>
-        <main class="page-content">
+        <main id="main-content" class="page-content">
             <h1>Animals in <%= region %></h1>
             <p><a href="/addAnimal">Add an animal</a></p>
             <div class="animal-search">
@@ -80,72 +80,73 @@
             const searchCount = document.getElementById('animal-search-count');
             const likeStatus = document.getElementById('like-status');
 
-                function normalizeSearchText(value) {
-                    return String(value || '').trim().toLocaleLowerCase();
-                }
+            function normalizeSearchText(value) {
+                return String(value || '').trim().toLocaleLowerCase();
+            }
 
-                function updateAnimalSearch() {
-                    const searchTerm = normalizeSearchText(searchInput.value);
-                    let visibleAnimals = 0;
-                    animalCards.forEach((card) => {
-                        const name = normalizeSearchText(card.dataset.animalName);
-                        const diet = normalizeSearchText(card.dataset.animalDiet);
-                        const habitat = normalizeSearchText(card.dataset.animalHabitat);
-                        const matches = !searchTerm || name.includes(searchTerm) || diet.includes(searchTerm) || habitat.includes(searchTerm);
-                        card.hidden = !matches;
-                        if (matches) visibleAnimals += 1;
-                    });
+            function updateAnimalSearch() {
+                const searchTerm = normalizeSearchText(searchInput.value);
+                let visibleAnimals = 0;
+                animalCards.forEach((card) => {
+                    const name = normalizeSearchText(card.dataset.animalName);
+                    const diet = normalizeSearchText(card.dataset.animalDiet);
+                    const habitat = normalizeSearchText(card.dataset.animalHabitat);
+                    const matches = !searchTerm || name.includes(searchTerm) || diet.includes(searchTerm) || habitat.includes(searchTerm);
+                    card.hidden = !matches;
+                    if (matches) visibleAnimals += 1;
+                });
 
-                    searchCount.textContent = `${visibleAnimals} of ${animalCards.length} animals shown.`;
-                }
+                searchCount.textContent = `${visibleAnimals} of ${animalCards.length} animals shown.`;
+            }
 
-                searchInput.addEventListener('input', updateAnimalSearch);
-                clearSearchButton.addEventListener('click', () => {
+            searchInput.addEventListener('input', updateAnimalSearch);
+            clearSearchButton.addEventListener('click', () => {
+                searchInput.value = '';
+                updateAnimalSearch();
+                searchInput.focus();
+            });
+            searchInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') {
                     searchInput.value = '';
                     updateAnimalSearch();
-                    searchInput.focus();
-                });
-                searchInput.addEventListener('keydown', (event) => {
-                    if (event.key === 'Escape') {
-                        searchInput.value = '';
-                        updateAnimalSearch();
+                }
+            });
+            updateAnimalSearch();
+
+            document.querySelectorAll('.like-button').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const wasLiked = button.getAttribute('aria-pressed') === 'true';
+                    const endpoint = wasLiked ? '/unlikeAnimal' : '/likeAnimal';
+                    button.disabled = true;
+
+                    try {
+                        const response = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ animalKey: button.dataset.animalKey })
+                        });
+
+                        const result = await response.json();
+                        if (!response.ok || !result.successful) {
+                            throw new Error(result.message || 'Could not update like.');
+                        }
+
+                        button.setAttribute('aria-pressed', String(!wasLiked));
+                        const icon = button.querySelector('i');
+                        icon.classList.toggle('bi-heart-fill', !wasLiked);
+                        icon.classList.toggle('bi-heart', wasLiked);
+                        const count = button.querySelector('.like-count');
+                        const nextCount = Number(count.textContent) + (wasLiked ? -1 : 1);
+                        count.textContent = String(Math.max(0, nextCount));
+                        likeStatus.textContent = wasLiked ? 'Like removed.' : 'Animal liked.';
+                    } catch (error) {
+                        likeStatus.textContent = error.message;
+                    } finally {
+                        button.disabled = false;
                     }
                 });
-                updateAnimalSearch();
-
-                document.querySelectorAll('.like-button').forEach((button) => {
-                    button.addEventListener('click', async () => {
-                        const wasLiked = button.getAttribute('aria-pressed') === 'true';
-                        const endpoint = wasLiked ? '/unlikeAnimal' : '/likeAnimal';
-                        button.disabled = true;
-
-                        try {
-                            const response = await fetch(endpoint, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ animalKey: button.dataset.animalKey })
-                            });
-
-                            const result = await response.json();
-                            if (!response.ok || !result.successful) {
-                                throw new Error(result.message || 'Could not update like.');
-                            }
-
-                            button.setAttribute('aria-pressed', String(!wasLiked));
-                            const icon = button.querySelector('i');
-                            icon.classList.toggle('bi-heart-fill', !wasLiked);
-                            icon.classList.toggle('bi-heart', wasLiked);
-                            const count = button.querySelector('.like-count');
-                            const nextCount = Number(count.textContent) + (wasLiked ? -1 : 1);
-                            count.textContent = String(Math.max(0, nextCount));
-                            likeStatus.textContent = wasLiked ? 'Like removed.' : 'Animal liked.';
-                        } catch (error) {
-                            likeStatus.textContent = error.message;
-                        } finally {
-                            button.disabled = false;
-                        }
-                    });
-                });
+            });
         </script>
 </body>
+
 </html>

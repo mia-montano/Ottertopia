@@ -21,18 +21,26 @@ app.use(express.static('public'));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 app.use(express.json({ limit: '20kb' }));
 
+// All secrets and database settings are supplied through the environment.
+const requiredEnvironment = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'SESSION_SECRET', 'ANIMALS_API_KEY'];
+const missingEnvironment = requiredEnvironment.filter((key) => !process.env[key]);
+if (missingEnvironment.length) {
+    throw new Error(`Missing required environment variables: ${missingEnvironment.join(', ')}`);
+}
+
 const pool = mysql.createPool({
-    host: "mkorvuw3sl6cu9ms.cbetxkdyhwsb.us-east-1.rds.amazonaws.com",
-    user: "p8i00djo9ywgn9oj",
-    password: "a8tvefeif236p8va",
-    database: "qk24r961ww1v9hrc",
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    port: Number(process.env.DB_PORT) || 3306,
+    waitForConnections: true,
     connectionLimit: 10,
-    saveUninitialized: false,
 });
 
-app.set('trust proxy', 1) //trust proxy first
+app.set('trust proxy', 1); // Required when deployed behind a trusted HTTPS proxy.
 app.use(session({
-    secret: 'keyboard-cat', //password for lockbox holding every session - realistically should be set to update periodically
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -48,7 +56,7 @@ function getCharacteristics(animal) {
 }
 
 async function apiCall(animalName) {
-    const apiKey = 'PgEjau55FXxDODpT8vPt4yb579b09FreozhoBSRr';
+    const apiKey = process.env.ANIMALS_API_KEY;
 
     try {
         const url = `https://api.api-ninjas.com/v1/animals?name=${encodeURIComponent(animalName)}`;

@@ -12,7 +12,7 @@
 <body>
     <%- include('partials/navbar.ejs') %>
 
-        <main class="page-content">
+    <main id="main-content" class="page-content">
             <h1>Welcome to Ottertopia</h1>
             <% if (redirect) { %><p role="status">Please log in to view the animal regions.</p><% } %>
             <% if (logout) { %><p role="status">You have been logged out successfully.</p><% } %>
