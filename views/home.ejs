@@ -5,24 +5,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Home</title>
+
     <%- include('partials/includes.ejs') %>
 </head>
 
 <body>
     <%- include('partials/navbar.ejs') %>
 
-    <!-- placeholder for home page of website -->
-    <p>Ottertopia</p>
-    
-    <% if (redirect) { %>
-        <p>Were you redirected here?</p>
-    <% } %>
-
-    <% if (logout) { %>
-        <p>Logged out successfully!</p>
-    <% } %>
-
-    <p><a href="/login">Login</a> or <a href="/newUser">Create an Account</a> to start viewing animals!</p>
+        <main class="page-content">
+            <h1>Welcome to Ottertopia</h1>
+            <% if (redirect) { %><p role="status">Please log in to view the animal regions.</p><% } %>
+            <% if (logout) { %><p role="status">You have been logged out successfully.</p><% } %>
+            <p>Explore animals from different regions, learn interesting facts, and leave likes.</p>
+            <p><a href="/login">Log in</a> or <a href="/newUser">create an account</a> to start viewing animals.</p>
+        </main>
 
     <%- include('partials/footer.ejs') %>
 </body>

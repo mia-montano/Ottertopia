@@ -1,18 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Something went wrong | Ottertopia</title>
     <%- include('partials/includes.ejs') %>
 </head>
+
 <body>
-<%- include('partials/navbar.ejs') %>
-<main class="page-content">
-    <h1>Something went wrong</h1>
-    <p role="alert"><%= message %></p>
-    <a href="/">Return home</a>
-</main>
-<%- include('partials/footer.ejs') %>
+    <%- include('partials/navbar.ejs') %>
+        <main class="page-content">
+            <h1>Something went wrong</h1>
+            <p role="alert"><%= message %></p>
+            <a href="/">Return home</a>
+        </main>
+    <%- include('partials/footer.ejs') %>
 </body>
+
 </html>
