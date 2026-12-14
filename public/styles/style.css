@@ -1,0 +1,63 @@
+/* Shared responsive styling loaded by every Ottertopia page. */
+:root {
+
+        color-scheme: light;
+        font-family: Arial, Helvetica, sans-serif;
+        line-height: 1.5;
+        color: #18313a;
+        background: #f3f8f7;
+        --ocean: #075b68;
+        --ocean-dark: #063f49;
+        --foam: #e2f1ef;
+        --surface: #ffffff;
+        --border: #c8d9d7;
+        --danger: #9f2626;
+        --success: #17633d;
+
+}
+* { box-sizing: border-box; }
+
+        body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+        a { color: var(--ocean-dark); text-underline-offset: 0.18em; }
+        a:hover { color: var(--ocean); }
+        :focus-visible { outline: 3px solid #e49b27; outline-offset: 3px; }
+        .skip-link { position: absolute; top: -5rem; left: 1rem; z-index: 10; padding: 0.7rem 1rem; background: var(--surface); border: 2px solid var(--ocean); border-radius: 0.4rem; }
+        .skip-link:focus { top: 1rem; }
+        .site-header { background: var(--ocean-dark); color: white; }
+        .navbar { max-width: 1100px; margin: 0 auto; padding: 0.75rem 1rem; }
+        .otter-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding: 0; margin: 0; list-style: none; }
+        .otter-nav a { display: inline-block; padding: 0.45rem 0.2rem; color: white; font-weight: 700; }
+        .page-content { width: min(1100px, calc(100% - 2rem)); margin: 2rem auto; flex: 1; }
+        h1, h2 { line-height: 1.2; color: var(--ocean-dark); }
+        .account-form, .animal-search, #filter-div { max-width: 42rem; padding: 1.25rem; margin: 1rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; }
+        .account-form { display: grid; gap: 0.65rem; }
+        input, select, button { max-width: 100%; min-height: 2.6rem; padding: 0.55rem 0.7rem; border: 1px solid #819b9b; border-radius: 0.35rem; font: inherit; }
+        input[type="checkbox"] { min-height: auto; }
+        button { cursor: pointer; color: white; background: var(--ocean); border-color: var(--ocean); font-weight: 700; }
+        button:hover { background: var(--ocean-dark); }
+        button:disabled { cursor: wait; opacity: 0.65; }
+        fieldset { margin: 0.75rem 0; border: 1px solid var(--border); border-radius: 0.4rem; }
+        .form-message, [role="alert"] { padding: 0.75rem; border-radius: 0.4rem; }
+        .error { color: var(--danger); background: #fff0f0; }
+        .success { color: var(--success); background: #edf8f0; }
+        .animal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1rem; }
+        .animal-card { min-width: 0; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; box-shadow: 0 2px 8px rgb(15 55 60 / 8%); }
+        .animal-card img { display: block; width: 100%; height: 190px; object-fit: cover; border-radius: 0.45rem; }
+        .animal-card[hidden] { display: none; }
+        .like-button { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+        .region-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; padding-left: 1.25rem; }
+        .region-list li { padding: 0.65rem; }
+        .site-footer { display: flex; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; margin-top: auto; background: var(--foam); }
+        .logo-csumb { width: auto; height: 64px; max-width: 45vw; object-fit: contain; }
+
+@media (max-width: 600px) {
+            .page-content { width: min(100% - 1rem, 1100px); margin: 1rem auto; }
+            .otter-nav { gap: 0.25rem 0.8rem; }
+            .animal-card img { height: 160px; }
+
+}
+@media (prefers-reduced-motion: reduce) {
+
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+
+}

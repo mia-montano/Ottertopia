@@ -10,7 +10,7 @@
 
 <body>
     <%- include('partials/navbar.ejs') %>
-        <main class="page-content">
+        <main id="main-content" class="page-content">
             <h1>Login</h1>
                 <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
                 <% if (success) { %><p class="form-message success" role="status"><%= success %></p><% } %>

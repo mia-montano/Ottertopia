@@ -2,8 +2,9 @@
   "name": "ottertopia",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "index.mjs",
   "scripts": {
+    "start": "node --env-file=.env index.mjs",
     "test": "node --test"
   },
   "repository": {
