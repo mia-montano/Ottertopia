@@ -2,9 +2,10 @@
   "name": "ottertopia",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js","scripts": {
-  "test": "node --test"
-},
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mia-montano/Ottertopia.git"
