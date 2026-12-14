@@ -4,102 +4,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>animal list</title>
-
+    <title>Animals in <%= region %> | Ottertopia</title>
     <%- include('partials/includes.ejs') %>
 </head>
 
 <body>
     <%- include('partials/navbar.ejs') %>
-    
-    <h1><%= region%></h1>
+        <main class="page-content">
+            <h1>Animals in <%= region %></h1>
+            <p><a href="/addAnimal">Add an animal</a></p>
+                <div id="filter-div">
+                    <form action="/filter" method="post">
+                        <input type="hidden" name="region" value="<%= region %>">
+                        <label for="dietFilter">Diet</label>
+                        <select name="diets" id="dietFilter">
+                            <option selected value="">All diets</option>
+                            <% for (const diet of diets.diets) { %><option value="<%= diet %>"><%= diet %></option><% } %>
+                        </select>
+                        <fieldset>
+                            <legend>Habitats</legend>
+                            <% for (const habitat of habitats.habitats) { %>
+                                <label><input type="checkbox" name="habitats" value="<%= habitat %>"> <%= habitat %></label>
+                            <% } %>
+                        </fieldset>
+                        <button type="submit">Filter</button>
+                    </form>
+                    <form action="/refreshList" method="post">
+                        <input type="hidden" name="region" value="<%= region %>">
+                        <button type="submit">Clear Filters</button>
+                    </form>
+                </div>
 
-    <div id="filter-div">
-        <form action="/filter" method="post">
-            <input type="hidden" name="region" value="<%=region%>">
-
-            <label for="dietFilter"></label>
-            <select name="diets" id="dietFilter">
-                <option selected value=""> </option>
-                <% for (let diet of diets.diets) { %>
-                    <option value="<%=diet%>"> <%=diet%> </option>
-                <% } %>
-            </select>
-
-            <label for="habitatFilter"></label>
-            <% for (let habitat of habitats.habitats) { %>
-                <input type="checkbox" name="habitats" value="<%=habitat%>"/> <%=habitat%>
-            <% } %>
-
-            <button type="submit"> Filter </button>
-        </form>
-
-        <form action="/refreshList", method="post">
-            <input type="hidden" name="region" value="<%=region%>">
-            <button> Clear Filters </button>
-        </form>
-    </div>
-
-    <!-- loop through the animals and print them out -->
-    <% for (let animal of animals) { %>
-
-        <!--displays the current animals photo from DB -->
-        <img src="<%= animal.img %>" alt="image of a <%= animal.name%>" style="max-width: 250px;" />
-        <i onclick="likeAnimal(<%= animal.animalKey %>, event);" class="bi bi-heart"></i>
-
-        <!-- displays the current animals name from DB -->
-        <p> <%= animal.name %> </p>
-
-        <!-- displays animal facts from the API, shows 'unknown' if doesn't have information
-        want to change in the future so that if it doesn't have the information then it doesn't try to display
-        the fact at all -->
-        <% if (animal.facts && animal.facts.length> 0 && animal.facts[0].characteristics) { %>
-            <% const c=animal.facts[0].characteristics; %>
-            <ul>
-                <li> Population: <%= c.estimated_population_size || 'unknown' %> </li>
-                <li> Lifespan: <%= c.lifespan || 'unknown' %> </li>
-                <li> Habitat: <%= c.habitat || 'unknown' %> </li>
-                <li> Diet: <%= c.diet || 'unknown' %> </li>
-                <li> Highest Speed: <%= c.top_speed || 'unknown' %> </li>
-                <li> Name of offspring: <%= c.name_of_young || 'unknown' %> </li>
-                <li> Average Size of Litter: <%= c.average_litter_size || 'unknown' %> </li>
-                <li> Group Behavior: <%= c.group_behavior || 'unknown' %> </li>
-                <li> Biggest Threat: <%= c.biggest_threat || 'unknown' %> </li>
-            </ul>
-        <% } %>
-    <% } %>
-
+            <% if (!animals.length) { %><p>No animals match those filters.</p><% } %>
+                <section class="animal-grid" aria-label="Animals">
+                    <% for (const animal of animals) { %>
+                        <article class="animal-card">
+                            <img src="<%= animal.img || '/images/animal-placeholder.png' %>" alt="<%= animal.name %>" loading="lazy">
+                            <h2><%= animal.name %></h2>
+                            <a href="/editAnimal?animalKey=<%= animal.animalKey %>">Edit animal</a>
+                            <button type="button" class="like-button" data-animal-key="<%= animal.animalKey %>" aria-pressed="false" aria-label="Like <%= animal.name %>">
+                                <i class="bi bi-heart" aria-hidden="true"></i>
+                                <span class="like-count"><%= Number(animal.likes) || 0 %></span>
+                            </button>
+                            <% if (animal.facts && animal.facts.length > 0 && animal.facts[0].characteristics) { %>
+                                <% const c = animal.facts[0].characteristics; %>
+                                <ul>
+                                    <li>Population: <%= c.estimated_population_size || 'Unknown' %></li>
+                                    <li>Lifespan: <%= c.lifespan || 'Unknown' %></li>
+                                    <li>Habitat: <%= c.habitat || 'Unknown' %></li>
+                                    <li>Diet: <%= c.diet || 'Unknown' %></li>
+                                    <li>Highest speed: <%= c.top_speed || 'Unknown' %></li>
+                                    <li>Young: <%= c.name_of_young || 'Unknown' %></li>
+                                    <li>Group behavior: <%= c.group_behavior || 'Unknown' %></li>
+                                    <li>Biggest threat: <%= c.biggest_threat || 'Unknown' %></li>
+                                </ul>
+                            <% } else { %>
+                                <p>Animal facts are currently unavailable.</p>
+                            <% } %>
+                        </article>
+                    <% } %>
+                </section>
+            <p id="like-status" role="status" aria-live="polite"></p>
+        </main>
     <%- include('partials/footer.ejs') %>
-
-    <script>
-        //this is client-side JavaScript
-        //for the user this will happen much more quickly/responsivley
-        async function likeAnimal(animalKey, event) {
-            if(event.target.classList.contains('bi-heart-fill')){
-                let unlikeResult = await fetch('/unlikeAnimal?animalKey=' + animalKey);
-                let unlikeData = await unlikeResult.json();
-
-                if(unlikeData.successful){
-                    event.target.classList.remove('bi-heart-fill');
-                    event.target.classList.add('bi-heart');
-                }
-            } else {
-                //from the client computer, fetch an endpoint
-                //that updates the database
-                //to show that the quote is liked
-                let likeResult = await fetch('/likeAnimal?animalKey=' + animalKey);
-                let likeData = await likeResult.json();
-
-                //this way, the heart only fills in if the database
-                //request was successful
-                if (likeData.successful) {
-                    //swap the class of the icon so it's filled in
-                    event.target.classList.remove('bi-heart');
-                    event.target.classList.add('bi-heart-fill');
-                }
-            }
-        }
-    </script>
+        <script>
+            document.querySelectorAll('.like-button').forEach((button) => {
+                button.addEventListener('click', async () => {
+                    const wasLiked = button.getAttribute('aria-pressed') === 'true';
+                    const endpoint = wasLiked ? '/unlikeAnimal' : '/likeAnimal';
+                    const status = document.getElementById('like-status');
+                    button.disabled = true;
+                    try {
+                        const response = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ animalKey: button.dataset.animalKey })
+                        });
+                        const result = await response.json();
+                        if (!response.ok || !result.successful) throw new Error(result.message || 'Could not update like.');
+                        button.setAttribute('aria-pressed', String(!wasLiked));
+                        const icon = button.querySelector('i');
+                        icon.classList.toggle('bi-heart-fill', !wasLiked);
+                        icon.classList.toggle('bi-heart', wasLiked);
+                        const count = button.querySelector('.like-count');
+                        count.textContent = String(Math.max(0, Number(count.textContent) + (wasLiked ? -1 : 1)));
+                        status.textContent = wasLiked ? 'Like removed.' : 'Animal liked.';
+                    } catch (error) {
+                        status.textContent = error.message;
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            });
+        </script>
 </body>
 
 </html>
