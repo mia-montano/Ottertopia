@@ -1,3 +1,4 @@
+import dotenv from 'dotenv';
 import express from 'express';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcrypt';
@@ -21,6 +22,7 @@ app.use(express.static('public'));
 app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 app.use(express.json({ limit: '20kb' }));
 
+dotenv.config({ path: new URL('./.env', import.meta.url) });
 // All secrets and database settings are supplied through the environment.
 const requiredEnvironment = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'SESSION_SECRET', 'ANIMALS_API_KEY'];
 const missingEnvironment = requiredEnvironment.filter((key) => !process.env[key]);
