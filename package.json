@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "start": "node --env-file=.env index.mjs",
     "test": "node --test"
   },
   "repository": {
