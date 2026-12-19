@@ -1,19 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Region Map</title>
-
+    <title>Region Map | Ottertopia</title>
     <%- include('partials/includes.ejs') %>
 </head>
-
 <body>
-    <%- include('partials/navbar.ejs') %>
+<%- include('partials/navbar.ejs') %>
 
-    <main id="main-content" class="page-content">
+<main id="main-content" class="page-content region-page">
+    <section class="content-panel region-intro">
         <h1>Explore Regions</h1>
+        <p>Select a button beneath a continent's name to discover its animals.</p>
+    </section>
+
+    <section class="continent-map-panel" aria-label="Clickable continent map">
+        <div class="continent-map">
+            <img src="/images/region-map.webp"
+                 alt="Pastel world map labeled North America, South America, Africa, Eurasia, Australia, and Antarctica">
+            <a class="map-hotspot north-america" href="/animalList?regionKey=1" aria-label="Explore North America">Explore</a>
+            <a class="map-hotspot south-america" href="/animalList?regionKey=2" aria-label="Explore South America">Explore</a>
+            <a class="map-hotspot africa" href="/animalList?regionKey=3" aria-label="Explore Africa">Explore</a>
+            <a class="map-hotspot eurasia" href="/animalList?regionKey=4" aria-label="Explore Eurasia">Explore</a>
+            <a class="map-hotspot australia" href="/animalList?regionKey=5" aria-label="Explore Australia">Explore</a>
+        </div>
+        <p class="map-help">The buttons are placed directly below the continent names.</p>
         <ul class="region-list">
             <li><a href="/animalList?regionKey=1">North America</a></li>
             <li><a href="/animalList?regionKey=2">South America</a></li>
@@ -21,9 +33,9 @@
             <li><a href="/animalList?regionKey=4">Eurasia</a></li>
             <li><a href="/animalList?regionKey=5">Australia</a></li>
         </ul>
-    </main>
+    </section>
+</main>
 
-    <%- include('partials/footer.ejs') %>
+<%- include('partials/footer.ejs') %>
 </body>
-
 </html>

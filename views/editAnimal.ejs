@@ -9,21 +9,21 @@
 </head>
 
 <body>
-    <%- include('partials/navbar.ejs') %>
-        <main id="main-content" class="page-content">
-            <h1>Edit Animal</h1>
-            <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
-            <form action="/editAnimal" method="post" class="account-form">
-                <input type="hidden" name="animalKey" value="<%= animal.animalKey %>">
-                <label for="animal-name">Animal name</label>
-                <input id="animal-name" name="name" type="text" value="<%= animal.name %>" required minlength="2" maxlength="80">
-                <label for="animal-image">Image URL</label>
-                <input id="animal-image" name="img" type="url" value="<%= animal.img || '' %>">
-                <button type="submit">Save Changes</button>
-            </form>
-            <a href="/regionMap">Back to regions</a>
-        </main>
-    <%- include('partials/footer.ejs') %>
+<%- include('partials/navbar.ejs') %>
+<main id="main-content" class="page-content form-page">
+    <h1>Edit Animal</h1>
+    <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
+    <form action="/editAnimal" method="post" class="account-form">
+        <input type="hidden" name="animalKey" value="<%= animal.animalKey %>">
+        <label for="animal-name">Animal name</label>
+        <input id="animal-name" name="name" type="text" value="<%= animal.name %>" required minlength="2" maxlength="80">
+        <label for="animal-image">Image URL</label>
+        <input id="animal-image" name="img" type="url" value="<%= animal.img || '' %>">
+        <button type="submit">Save Changes</button>
+    </form>
+    <a href="/regionMap">Back to regions</a>
+</main>
+<%- include('partials/footer.ejs') %>
 </body>
 
 </html>

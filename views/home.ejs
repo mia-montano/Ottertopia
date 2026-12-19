@@ -10,17 +10,20 @@
 </head>
 
 <body>
-    <%- include('partials/navbar.ejs') %>
+<%- include('partials/navbar.ejs') %>
 
-    <main id="main-content" class="page-content">
-            <h1>Welcome to Ottertopia</h1>
-            <% if (redirect) { %><p role="status">Please log in to view the animal regions.</p><% } %>
-            <% if (logout) { %><p role="status">You have been logged out successfully.</p><% } %>
-            <p>Explore animals from different regions, learn interesting facts, and leave likes.</p>
-            <p><a href="/login">Log in</a> or <a href="/newUser">create an account</a> to start viewing animals.</p>
-        </main>
+<main id="main-content" class="page-content home-page">
+    <section class="welcome-panel">
+        <p class="eyebrow">Discover the wild</p>
+        <h1>Welcome to Ottertopia</h1>
+        <% if (redirect) { %><p class="form-message" role="status">Please log in to view the animal regions.</p><% } %>
+        <% if (logout) { %><p class="form-message success" role="status">You have been logged out successfully.</p><% } %>
+        <p>Explore animals from different regions, learn interesting facts, and leave likes. Discover the amazing wildlife that shares our planet.</p>
+        <div class="welcome-actions"><a class="primary-link" href="/regionMap">Explore regions</a><a class="secondary-link" href="/newUser">Create an account</a></div>
+    </section>
+</main>
 
-    <%- include('partials/footer.ejs') %>
+<%- include('partials/footer.ejs') %>
 </body>
 
 </html>
