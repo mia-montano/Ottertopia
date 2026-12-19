@@ -1,31 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Account | Ottertopia</title>
     <%- include('partials/includes.ejs') %>
 </head>
-
 <body>
-    <%- include('partials/navbar.ejs') %>
-        <main id="main-content" class="page-content">
-            <h1>Create an Account</h1>
-                <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
-
-            <form action="/createUser" method="post" class="account-form">
-                <label for="username-input">Username</label>
-                <input id="username-input" name="username" type="text" value="<%= username || '' %>" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username" aria-describedby="username-help">
-                <small id="username-help">Use 3–24 letters, numbers, or underscores.</small>
-                <label for="password-input">Password</label>
-                <input id="password-input" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="password-help">
-                <small id="password-help">Use 8–72 characters, including at least one letter and one number.</small>
-                <button type="submit">Create Account</button>
-                <p>Already have an account? <a href="/login">Log in</a>.</p>
-            </form>
-        </main>
-    <%- include('partials/footer.ejs') %>
+<%- include('partials/navbar.ejs') %>
+<main id="main-content" class="page-content auth-page register-page">
+    <section class="auth-panel">
+        <h1>Create an Account</h1>
+        <% if (error) { %><p class="form-message error" role="alert"><%= error %></p><% } %>
+        <form action="/createUser" method="post" class="account-form">
+            <label for="username-input">Username</label>
+            <input id="username-input" name="username" type="text" value="<%= username || '' %>" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username" aria-describedby="username-help">
+            <small id="username-help">Use 3–24 letters, numbers, or underscores.</small>
+            <label for="password-input">Password</label>
+            <input id="password-input" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="password-help">
+            <small id="password-help">Use 8–72 characters, including at least one letter and one number.</small>
+            <button type="submit">Create Account</button>
+            <p>Already have an account? <a href="/login">Log in</a>.</p>
+        </form>
+    </section>
+</main>
+<%- include('partials/footer.ejs') %>
 </body>
-
 </html>
